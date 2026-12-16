@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Payments | RentManager</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-icon">🏠</span>
+      <h2>RentManager</h2>
+      <span>Property Management</span>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-label">Main Menu</div>
+      <a href="index.html"><span class="nav-icon">📊</span> Dashboard</a>
+      <a href="properties.html"><span class="nav-icon">🏘️</span> Properties</a>
+      <a href="tenants.html"><span class="nav-icon">👥</span> Tenants</a>
+      <a href="payments.html" class="active"><span class="nav-icon">💳</span> Payments</a>
+    </div>
+    <div class="sidebar-footer">
+      <a href="#" onclick="logout()">🚪 Logout</a>
+    </div>
+  </nav>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <span class="topbar-title">Payments <span>Track rent payments</span></span>
+      </div>
+      <div class="topbar-user">
+        <div class="avatar" id="avatarLetter">A</div>
+        <span id="usernameDisplay">admin</span>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="form-box">
+        <h2>➕ Record Payment</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Tenant</label>
+            <select id="tenantId" onchange="onTenantChange()"><option value="">Select tenant</option></select>
+          </div>
+          <div class="form-group">
+            <label>Property</label>
+            <select id="propertyId"><option value="">Auto-filled</option></select>
+          </div>
+          <div class="form-group">
+            <label>Amount ($)</label>
+            <input id="amount" type="number" placeholder="e.g. 1200" />
+          </div>
+          <div class="form-group">
+            <label>Month</label>
+            <input id="month" placeholder="e.g. June 2025" />
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="status">
+              <option value="paid">✅ Paid</option>
+              <option value="pending">⏳ Pending</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>&nbsp;</label>
+            <button class="btn-submit" onclick="addPayment()">Record Payment</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-box">
+        <h2>💳 Payment History</h2>
+        <table>
+          <thead>
+            <tr><th>Tenant</th><th>Property</th><th>Amount</th><th>Month</th><th>Date</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody id="payTable">
+            <tr><td colspan="7"><div class="empty-state"><div class="empty-icon">⏳</div><p>Loading...</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (sessionStorage.getItem("loggedIn") !== "true") window.location.href = "login.html";
+    const API = "http://localhost:3000/api";
+    function logout() { sessionStorage.clear(); window.location.href = "login.html"; }
+
+    const user = sessionStorage.getItem("username") || "admin";
+    document.getElementById("usernameDisplay").textContent = user;
+    document.getElementById("avatarLetter").textContent = user[0].toUpperCase();
+
+    let tenants = [], properties = [];
+
+    async function load() {
+      const [payments, t, p] = await Promise.all([
+        fetch(`${API}/payments`).then(r => r.json()),
+        fetch(`${API}/tenants`).then(r => r.json()),
+        fetch(`${API}/properties`).then(r => r.json()),
+      ]);
+      tenants = t; properties = p;
+
+      document.getElementById("tenantId").innerHTML =
+        '<option value="">Select tenant</option>' +
+        tenants.map(t => `<option value="${t.id}">${t.name}</option>`).join("");
+
+      const tbody = document.getElementById("payTable");
+      if (!payments.length) {
+        tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">💳</div><p>No payments recorded yet. Record your first one above!</p></div></td></tr>';
+        return;
+      }
+      tbody.innerHTML = [...payments].reverse().map(pay => {
+        const tenant = tenants.find(t => t.id === +pay.tenantId);
+        const prop = properties.find(p => p.id === +pay.propertyId);
+        return `<tr>
+          <td><strong>${tenant ? tenant.name : "—"}</strong></td>
+          <td>${prop ? prop.address : "—"}</td>
+          <td><strong>$${(+pay.amount).toLocaleString()}</strong></td>
+          <td>${pay.month || "—"}</td>
+          <td>${pay.date}</td>
+          <td><span class="badge ${pay.status}">${pay.status}</span></td>
+          <td><button class="del-btn" onclick="del(${pay.id})">🗑 Delete</button></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function onTenantChange() {
+      const tid = document.getElementById("tenantId").value;
+      const tenant = tenants.find(t => t.id === +tid);
+      const sel = document.getElementById("propertyId");
+      if (tenant) {
+        const prop = properties.find(p => p.id === +tenant.propertyId);
+        sel.innerHTML = prop ? `<option value="${prop.id}">${prop.address}</option>` : '<option value="">—</option>';
+      } else {
+        sel.innerHTML = '<option value="">Auto-filled</option>';
+      }
+    }
+
+    async function addPayment() {
+      const tenantId = document.getElementById("tenantId").value;
+      const propertyId = document.getElementById("propertyId").value;
+      const amount = document.getElementById("amount").value;
+      const status = document.getElementById("status").value;
+      const month = document.getElementById("month").value.trim();
+      if (!tenantId || !amount) return alert("Tenant and amount are required.");
+      await fetch(`${API}/payments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tenantId, propertyId, amount, status, month }) });
+      document.getElementById("amount").value = "";
+      document.getElementById("month").value = "";
+      load();
+    }
+
+    async function del(id) {
+      if (!confirm("Delete this payment record?")) return;
+      await fetch(`${API}/payments/${id}`, { method: "DELETE" });
+      load();
+    }
+
+    load();
+  </script>
+</body>
+</html>

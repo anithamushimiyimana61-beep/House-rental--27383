@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Properties | Admin</title>
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="sidebar-brand"><span class="brand-icon">🏠</span><h2>RentManager</h2><span>Admin Panel</span></div>
+    <div class="sidebar-nav">
+      <div class="nav-label">Main Menu</div>
+      <a href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+      <a href="properties.html" class="active"><span class="nav-icon">🏘️</span> Properties</a>
+      <a href="tenants.html"><span class="nav-icon">👥</span> Tenants</a>
+      <a href="payments.html"><span class="nav-icon">💳</span> Payments</a>
+    </div>
+    <div class="sidebar-footer">
+      <a href="../public/index.html">🌐 View Website</a>
+      <a href="#" onclick="logout()">🚪 Logout</a>
+    </div>
+  </nav>
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title">Properties <span>Manage listings</span></span>
+      <div class="topbar-user"><div class="avatar" id="avatarLetter">A</div><span id="usernameDisplay">admin</span></div>
+    </div>
+    <div class="content">
+      <div class="form-box">
+        <h2>➕ Add New Property</h2>
+        <div class="form-grid">
+          <div class="form-group"><label>Address</label><input id="address" placeholder="e.g. 123 Main Street" /></div>
+          <div class="form-group"><label>Type</label><input id="type" placeholder="e.g. Apartment, Villa" /></div>
+          <div class="form-group"><label>Monthly Rent ($)</label><input id="rent" type="number" placeholder="e.g. 1200" /></div>
+          <div class="form-group"><label>Bedrooms</label><input id="bedrooms" type="number" placeholder="e.g. 3" /></div>
+          <div class="form-group"><label>&nbsp;</label><button class="btn-submit" onclick="addProperty()">Add Property</button></div>
+        </div>
+      </div>
+      <div class="table-box">
+        <h2>🏘️ All Properties</h2>
+        <table>
+          <thead><tr><th>Address</th><th>Type</th><th>Rent/mo</th><th>Bedrooms</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="propTable"><tr><td colspan="6"><div class="empty-state"><div class="empty-icon">⏳</div><p>Loading...</p></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <script>
+    if (sessionStorage.getItem("loggedIn") !== "true") window.location.href = "login.html";
+    const API = "http://localhost:3000/api";
+    function logout() { sessionStorage.clear(); window.location.href = "login.html"; }
+    const user = sessionStorage.getItem("username") || "admin";
+    document.getElementById("usernameDisplay").textContent = user;
+    document.getElementById("avatarLetter").textContent = user[0].toUpperCase();
+
+    async function load() {
+      const props = await fetch(`${API}/properties`).then(r => r.json());
+      const tbody = document.getElementById("propTable");
+      if (!props.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🏘️</div><p>No properties yet.</p></div></td></tr>'; return; }
+      tbody.innerHTML = props.map(p => `<tr><td><strong>${p.address}</strong></td><td>${p.type||"—"}</td><td><strong>$${(+p.rent).toLocaleString()}</strong></td><td>${p.bedrooms||"—"} beds</td><td><span class="badge ${p.status}">${p.status}</span></td><td><button class="del-btn" onclick="del(${p.id})">🗑 Delete</button></td></tr>`).join("");
+    }
+    async function addProperty() {
+      const body = { address: document.getElementById("address").value.trim(), type: document.getElementById("type").value.trim(), rent: document.getElementById("rent").value, bedrooms: document.getElementById("bedrooms").value };
+      if (!body.address || !body.rent) return alert("Address and rent are required.");
+      await fetch(`${API}/properties`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      ["address","type","rent","bedrooms"].forEach(id => document.getElementById(id).value = "");
+      load();
+    }
+    async function del(id) {
+      if (!confirm("Delete this property?")) return;
+      await fetch(`${API}/properties/${id}`, { method: "DELETE" });
+      load();
+    }
+    load();
+  </script>
+</body>
+</html>

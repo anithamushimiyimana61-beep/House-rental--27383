@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Contact | RentEasy</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="nav-logo">🏠 RentEasy</a>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="listings.html">Listings</a>
+        <a href="contact.html" class="active">Contact</a>
+        <a href="admin/login.html" class="nav-btn">Admin Login</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-header">
+    <h1>Contact Us</h1>
+    <p>Have a question or want to inquire about a property? We'd love to hear from you.</p>
+  </div>
+
+  <div class="contact-page">
+    <div class="contact-info">
+      <h2>Get In Touch</h2>
+      <p>Our team is available Monday to Friday, 9am – 6pm to help you find your perfect rental.</p>
+
+      <div class="info-item"><span>📧</span><div><strong>Email</strong><p>info@renteasy.com</p></div></div>
+      <div class="info-item"><span>📞</span><div><strong>Phone</strong><p>+1 (555) 000-1234</p></div></div>
+      <div class="info-item"><span>📍</span><div><strong>Office</strong><p>123 Main Street, New York, NY 10001</p></div></div>
+      <div class="info-item"><span>🕐</span><div><strong>Hours</strong><p>Mon–Fri: 9:00 AM – 6:00 PM</p></div></div>
+    </div>
+
+    <div class="contact-form-box">
+      <h2>Send an Inquiry</h2>
+      <div id="successMsg" style="display:none;background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;border-radius:10px;padding:14px 18px;margin-bottom:20px;font-weight:500;">
+        ✅ Your inquiry has been sent! We'll get back to you within 24 hours.
+      </div>
+      <div class="cform-group">
+        <label>Full Name</label>
+        <input id="cName" type="text" placeholder="Your full name" />
+      </div>
+      <div class="cform-group">
+        <label>Email Address</label>
+        <input id="cEmail" type="email" placeholder="your@email.com" />
+      </div>
+      <div class="cform-group">
+        <label>Phone Number</label>
+        <input id="cPhone" type="text" placeholder="+1 555 0100" />
+      </div>
+      <div class="cform-group">
+        <label>Property of Interest</label>
+        <input id="cProperty" type="text" placeholder="Property address or 'General inquiry'" />
+      </div>
+      <div class="cform-group">
+        <label>Message</label>
+        <textarea id="cMessage" rows="5" placeholder="Tell us what you're looking for..."></textarea>
+      </div>
+      <button onclick="sendInquiry()" style="width:100%;padding:14px;font-size:1rem;">Send Inquiry 📩</button>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-bottom">© 2025 RentEasy. All rights reserved.</div>
+  </footer>
+
+  <script>
+    // Pre-fill property from URL param
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("property")) document.getElementById("cProperty").value = params.get("property");
+
+    function sendInquiry() {
+      const name = document.getElementById("cName").value.trim();
+      const email = document.getElementById("cEmail").value.trim();
+      const message = document.getElementById("cMessage").value.trim();
+      if (!name || !email || !message) return alert("Please fill in name, email and message.");
+      document.getElementById("successMsg").style.display = "block";
+      ["cName","cEmail","cPhone","cProperty","cMessage"].forEach(id => document.getElementById(id).value = "");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  </script>
+</body>
+</html>

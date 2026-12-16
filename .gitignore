@@ -1,0 +1,31 @@
+# Local data and credentials
+.env
+.env.*
+!.env.example
+backend/db.json
+backend/server.original.js
+backend/uploads/
+
+# Generated output and dependencies
+backend/node_modules/
+backend/coverage/
+client/node_modules/
+client/dist/
+
+# Personal assessment material and local evidence
+evidence/
+screenshots/
+Student_ID.pdf
+Student_Testing_Workbook.csv
+*.pdf
+*.docx
+DOCUMENTATION.html
+Final_Software_Testing_Report.html
+House_Rental_System_Testing_Plan*.html
+RentEasy_Final_Project_and_Testing_Report.html
+
+# Local editor and OS files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

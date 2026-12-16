@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RentEasy — Find Your Perfect Home</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="nav-logo">🏠 RentEasy</a>
+      <div class="nav-links">
+        <a href="index.html" class="active">Home</a>
+        <a href="listings.html">Listings</a>
+        <a href="contact.html">Contact</a>
+        <a href="admin/login.html" class="nav-btn">Admin Login</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <h1>Find Your Perfect<br/><span>Rental Home</span></h1>
+      <p>Browse hundreds of verified rental properties. Your dream home is just a search away.</p>
+
+      <div class="search-box">
+        <div class="search-field">
+          <label>Location</label>
+          <input id="searchLocation" type="text" placeholder="City, neighborhood..." />
+        </div>
+        <div class="search-field">
+          <label>Property Type</label>
+          <select id="searchType">
+            <option value="">Any Type</option>
+            <option>Apartment</option>
+            <option>Villa</option>
+            <option>Studio</option>
+            <option>House</option>
+            <option>Duplex</option>
+          </select>
+        </div>
+        <div class="search-field">
+          <label>Max Rent ($/mo)</label>
+          <input id="searchRent" type="number" placeholder="e.g. 2000" />
+        </div>
+        <button class="search-btn" onclick="window.location.href='listings.html?loc='+encodeURIComponent(document.getElementById('searchLocation').value)+'&type='+encodeURIComponent(document.getElementById('searchType').value)+'&rent='+document.getElementById('searchRent').value">
+          🔍 Search
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS BAR -->
+  <section class="stats-bar">
+    <div class="stat-item"><strong id="statProps">—</strong><span>Properties Listed</span></div>
+    <div class="stat-item"><strong id="statAvail">—</strong><span>Available Now</span></div>
+    <div class="stat-item"><strong>100%</strong><span>Verified Listings</span></div>
+    <div class="stat-item"><strong>24/7</strong><span>Support</span></div>
+  </section>
+
+  <!-- FEATURED LISTINGS -->
+  <section class="section">
+    <div class="section-header">
+      <div>
+        <h2>Featured Properties</h2>
+        <p>Hand-picked available rentals just for you</p>
+      </div>
+      <a href="listings.html" class="view-all">View All →</a>
+    </div>
+    <div class="listings-grid" id="featuredGrid">
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+    </div>
+  </section>
+
+  <!-- WHY US -->
+  <section class="why-us">
+    <div class="section-header center">
+      <h2>Why Choose RentEasy?</h2>
+      <p>We make renting simple, fast, and stress-free</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🔍</div>
+        <h3>Easy Search</h3>
+        <p>Filter by location, price, type and bedrooms to find exactly what you need.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">✅</div>
+        <h3>Verified Listings</h3>
+        <p>Every property is verified by our team before being listed on the platform.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">💬</div>
+        <h3>Direct Contact</h3>
+        <p>Get in touch with landlords directly — no middlemen, no hidden fees.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📱</div>
+        <h3>Mobile Friendly</h3>
+        <p>Browse and apply for rentals from any device, anywhere, anytime.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer-content">
+      <div class="footer-brand">
+        <h3>🏠 RentEasy</h3>
+        <p>Your trusted rental property platform.</p>
+      </div>
+      <div class="footer-links">
+        <h4>Quick Links</h4>
+        <a href="index.html">Home</a>
+        <a href="listings.html">Listings</a>
+        <a href="contact.html">Contact</a>
+      </div>
+      <div class="footer-links">
+        <h4>Contact</h4>
+        <a href="#">📧 info@renteasy.com</a>
+        <a href="#">📞 +1 (555) 000-1234</a>
+      </div>
+    </div>
+    <div class="footer-bottom">© 2025 RentEasy. All rights reserved.</div>
+  </footer>
+
+  <script>
+    const API = "http://localhost:3000/api";
+
+    async function loadStats() {
+      const stats = await fetch(`${API}/stats`).then(r => r.json()).catch(() => null);
+      if (!stats) return;
+      document.getElementById("statProps").textContent = stats.totalProperties;
+      document.getElementById("statAvail").textContent = stats.available;
+    }
+
+    async function loadFeatured() {
+      const props = await fetch(`${API}/properties`).then(r => r.json()).catch(() => []);
+      const available = props.filter(p => p.status === "available").slice(0, 3);
+      const grid = document.getElementById("featuredGrid");
+      if (!available.length) {
+        grid.innerHTML = '<p style="color:#888;grid-column:1/-1;text-align:center;padding:40px">No properties available right now. Check back soon!</p>';
+        return;
+      }
+      grid.innerHTML = available.map(p => propertyCard(p)).join("");
+    }
+
+    function propertyCard(p) {
+      const imgs = ["https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=400&q=80",
+                    "https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=400&q=80",
+                    "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=400&q=80",
+                    "https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=400&q=80"];
+      const img = imgs[p.id % imgs.length];
+      return `
+        <div class="property-card" onclick="window.location.href='listings.html'">
+          <div class="card-img" style="background-image:url('${img}')">
+            <span class="card-badge">Available</span>
+          </div>
+          <div class="card-body">
+            <div class="card-price">$${(+p.rent).toLocaleString()}<span>/mo</span></div>
+            <h3 class="card-title">${p.address}</h3>
+            <div class="card-meta">
+              <span>🏠 ${p.type || "Property"}</span>
+              <span>🛏 ${p.bedrooms || "—"} Beds</span>
+            </div>
+            <button class="card-btn">View Details</button>
+          </div>
+        </div>`;
+    }
+
+    loadStats();
+    loadFeatured();
+  </script>
+</body>
+</html>

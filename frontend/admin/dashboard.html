@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard | Admin</title>
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-icon">🏠</span>
+      <h2>RentManager</h2>
+      <span>Admin Panel</span>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-label">Main Menu</div>
+      <a href="dashboard.html" class="active"><span class="nav-icon">📊</span> Dashboard</a>
+      <a href="properties.html"><span class="nav-icon">🏘️</span> Properties</a>
+      <a href="tenants.html"><span class="nav-icon">👥</span> Tenants</a>
+      <a href="payments.html"><span class="nav-icon">💳</span> Payments</a>
+    </div>
+    <div class="sidebar-footer">
+      <a href="../public/index.html">🌐 View Website</a>
+      <a href="#" onclick="logout()">🚪 Logout</a>
+    </div>
+  </nav>
+
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title">Dashboard <span>Overview</span></span>
+      <div class="topbar-user">
+        <div class="avatar" id="avatarLetter">A</div>
+        <span id="usernameDisplay">admin</span>
+      </div>
+    </div>
+    <div class="content">
+      <div class="stats">
+        <div class="card"><div class="card-icon blue">🏘️</div><div class="card-info"><h3>Total Properties</h3><p id="totalProperties">—</p></div></div>
+        <div class="card"><div class="card-icon green">✅</div><div class="card-info"><h3>Available</h3><p id="available">—</p></div></div>
+        <div class="card"><div class="card-icon red">🔑</div><div class="card-info"><h3>Rented</h3><p id="rented">—</p></div></div>
+        <div class="card"><div class="card-icon purple">👥</div><div class="card-info"><h3>Total Tenants</h3><p id="totalTenants">—</p></div></div>
+        <div class="card"><div class="card-icon yellow">💰</div><div class="card-info"><h3>Total Revenue</h3><p id="totalRevenue">—</p></div></div>
+      </div>
+      <div class="table-box">
+        <h2>📋 Recent Payments</h2>
+        <table>
+          <thead><tr><th>Tenant</th><th>Property</th><th>Amount</th><th>Date</th><th>Status</th></tr></thead>
+          <tbody id="recentPayments"><tr><td colspan="5"><div class="empty-state"><div class="empty-icon">⏳</div><p>Loading...</p></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (sessionStorage.getItem("loggedIn") !== "true") window.location.href = "login.html";
+    const API = "http://localhost:3000/api";
+    function logout() { sessionStorage.clear(); window.location.href = "login.html"; }
+    const user = sessionStorage.getItem("username") || "admin";
+    document.getElementById("usernameDisplay").textContent = user;
+    document.getElementById("avatarLetter").textContent = user[0].toUpperCase();
+
+    async function load() {
+      const [stats, payments, tenants, properties] = await Promise.all([
+        fetch(`${API}/stats`).then(r => r.json()),
+        fetch(`${API}/payments`).then(r => r.json()),
+        fetch(`${API}/tenants`).then(r => r.json()),
+        fetch(`${API}/properties`).then(r => r.json()),
+      ]);
+      document.getElementById("totalProperties").textContent = stats.totalProperties;
+      document.getElementById("available").textContent = stats.available;
+      document.getElementById("rented").textContent = stats.rented;
+      document.getElementById("totalTenants").textContent = stats.totalTenants;
+      document.getElementById("totalRevenue").textContent = "$" + stats.totalRevenue.toLocaleString();
+      const tbody = document.getElementById("recentPayments");
+      const recent = payments.slice(-5).reverse();
+      if (!recent.length) { tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><div class="empty-icon">💳</div><p>No payments yet.</p></div></td></tr>'; return; }
+      tbody.innerHTML = recent.map(p => {
+        const tenant = tenants.find(t => t.id === +p.tenantId);
+        const prop = properties.find(pr => pr.id === +p.propertyId);
+        return `<tr><td><strong>${tenant ? tenant.name : "—"}</strong></td><td>${prop ? prop.address : "—"}</td><td><strong>$${(+p.amount).toLocaleString()}</strong></td><td>${p.date}</td><td><span class="badge ${p.status}">${p.status}</span></td></tr>`;
+      }).join("");
+    }
+    load();
+  </script>
+</body>
+</html>

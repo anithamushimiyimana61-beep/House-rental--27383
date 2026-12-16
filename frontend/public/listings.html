@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Listings | RentEasy</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="nav-logo">🏠 RentEasy</a>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="listings.html" class="active">Listings</a>
+        <a href="contact.html">Contact</a>
+        <a href="admin/login.html" class="nav-btn">Admin Login</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-header">
+    <h1>Browse All Properties</h1>
+    <p>Find the perfect rental that fits your lifestyle and budget</p>
+  </div>
+
+  <div class="listings-page">
+    <!-- Filters Sidebar -->
+    <aside class="filters">
+      <h3>🔍 Filter Properties</h3>
+
+      <div class="filter-group">
+        <label>Search by Location</label>
+        <input id="fLocation" type="text" placeholder="Address, city..." oninput="applyFilters()" />
+      </div>
+
+      <div class="filter-group">
+        <label>Property Type</label>
+        <select id="fType" onchange="applyFilters()">
+          <option value="">All Types</option>
+          <option>Apartment</option>
+          <option>Villa</option>
+          <option>Studio</option>
+          <option>House</option>
+          <option>Duplex</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label>Bedrooms</label>
+        <select id="fBeds" onchange="applyFilters()">
+          <option value="">Any</option>
+          <option value="1">1 Bedroom</option>
+          <option value="2">2 Bedrooms</option>
+          <option value="3">3 Bedrooms</option>
+          <option value="4">4+ Bedrooms</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label>Max Rent ($/mo)</label>
+        <input id="fRent" type="number" placeholder="e.g. 2000" oninput="applyFilters()" />
+      </div>
+
+      <div class="filter-group">
+        <label>Availability</label>
+        <select id="fStatus" onchange="applyFilters()">
+          <option value="available">Available Only</option>
+          <option value="">All</option>
+        </select>
+      </div>
+
+      <button onclick="clearFilters()" style="width:100%;margin-top:8px;background:#f1f5f9;color:#64748b;box-shadow:none;">Clear Filters</button>
+    </aside>
+
+    <!-- Results -->
+    <div class="listings-results">
+      <div class="results-bar">
+        <span id="resultCount">Loading...</span>
+        <select id="sortBy" onchange="applyFilters()">
+          <option value="default">Sort: Default</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="beds-desc">Most Bedrooms</option>
+        </select>
+      </div>
+      <div class="listings-grid" id="listingsGrid">
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-bottom">© 2025 RentEasy. All rights reserved.</div>
+  </footer>
+
+  <script>
+    const API = "http://localhost:3000/api";
+    let allProperties = [];
+
+    const imgs = [
+      "https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=400&q=80",
+      "https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=400&q=80",
+      "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=400&q=80",
+      "https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=400&q=80",
+      "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&q=80",
+      "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=400&q=80",
+    ];
+
+    async function load() {
+      allProperties = await fetch(`${API}/properties`).then(r => r.json()).catch(() => []);
+
+      // Apply URL params from homepage search
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("loc")) document.getElementById("fLocation").value = params.get("loc");
+      if (params.get("type")) document.getElementById("fType").value = params.get("type");
+      if (params.get("rent")) document.getElementById("fRent").value = params.get("rent");
+
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const loc    = document.getElementById("fLocation").value.toLowerCase();
+      const type   = document.getElementById("fType").value;
+      const beds   = document.getElementById("fBeds").value;
+      const rent   = document.getElementById("fRent").value;
+      const status = document.getElementById("fStatus").value;
+      const sort   = document.getElementById("sortBy").value;
+
+      let results = allProperties.filter(p => {
+        if (loc    && !p.address.toLowerCase().includes(loc)) return false;
+        if (type   && p.type !== type) return false;
+        if (beds   && +beds === 4 && +p.bedrooms < 4) return false;
+        if (beds   && +beds < 4  && +p.bedrooms !== +beds) return false;
+        if (rent   && +p.rent > +rent) return false;
+        if (status && p.status !== status) return false;
+        return true;
+      });
+
+      if (sort === "price-asc")  results.sort((a,b) => +a.rent - +b.rent);
+      if (sort === "price-desc") results.sort((a,b) => +b.rent - +a.rent);
+      if (sort === "beds-desc")  results.sort((a,b) => +b.bedrooms - +a.bedrooms);
+
+      document.getElementById("resultCount").textContent = `${results.length} propert${results.length !== 1 ? "ies" : "y"} found`;
+      renderGrid(results);
+    }
+
+    function renderGrid(props) {
+      const grid = document.getElementById("listingsGrid");
+      if (!props.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:#94a3b8">
+          <div style="font-size:3rem;margin-bottom:12px">🏠</div>
+          <p style="font-size:1rem">No properties match your filters.</p>
+          <button onclick="clearFilters()" style="margin-top:16px">Clear Filters</button>
+        </div>`;
+        return;
+      }
+      grid.innerHTML = props.map(p => {
+        const img = imgs[p.id % imgs.length];
+        return `
+          <div class="property-card">
+            <div class="card-img" style="background-image:url('${img}')">
+              <span class="card-badge ${p.status}">${p.status === "available" ? "✅ Available" : "🔑 Rented"}</span>
+            </div>
+            <div class="card-body">
+              <div class="card-price">$${(+p.rent).toLocaleString()}<span>/mo</span></div>
+              <h3 class="card-title">${p.address}</h3>
+              <div class="card-meta">
+                <span>🏠 ${p.type || "Property"}</span>
+                <span>🛏 ${p.bedrooms || "—"} Beds</span>
+              </div>
+              ${p.status === "available"
+                ? `<button class="card-btn" onclick="inquire('${p.address}')">📩 Inquire Now</button>`
+                : `<button class="card-btn" style="background:#e2e8f0;color:#94a3b8;box-shadow:none;cursor:not-allowed">Not Available</button>`}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function clearFilters() {
+      ["fLocation","fType","fBeds","fRent"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("fStatus").value = "available";
+      document.getElementById("sortBy").value = "default";
+      applyFilters();
+    }
+
+    function inquire(address) {
+      window.location.href = `contact.html?property=${encodeURIComponent(address)}`;
+    }
+
+    load();
+  </script>
+</body>
+</html>
